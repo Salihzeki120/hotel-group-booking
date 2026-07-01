@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grup Otel Rezervasyon Sistemi</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Grup Otel Rezervasyon Sistemi</h1>
+      <p class="subtitle">
+        Hotelbeds (Apitude) tabanli &middot; tek seferde <strong>10+ oda</strong>
+        musaitlik ve fiyat sorgulama
+      </p>
+      <div id="mode-badge" class="badge">Mod kontrol ediliyor&hellip;</div>
+    </header>
+
+    <main>
+      <section class="card">
+        <h2>1. Arama</h2>
+        <form id="search-form">
+          <div class="grid">
+            <label>
+              Hedef kodu (destination)
+              <input id="destination" value="IST" maxlength="3" required />
+              <small>Orn: IST, PMI, BCN, LON (Hotelbeds hedef kodu)</small>
+            </label>
+            <label>
+              Giris tarihi
+              <input id="check-in" type="date" required />
+            </label>
+            <label>
+              Cikis tarihi
+              <input id="check-out" type="date" required />
+            </label>
+          </div>
+
+          <h3>Oda dagilimi (occupancies)</h3>
+          <div id="occupancies"></div>
+          <button type="button" id="add-occupancy" class="secondary">
+            + Oda grubu ekle
+          </button>
+
+          <div class="summary-row">
+            <span>Toplam oda: <strong id="total-rooms">0</strong></span>
+            <button type="submit" id="search-btn">Musaitlik &amp; Fiyat Sorgula</button>
+          </div>
+          <p id="search-error" class="error"></p>
+        </form>
+      </section>
+
+      <section id="results-section" class="card hidden">
+        <h2>2. Sonuclar</h2>
+        <p id="results-meta"></p>
+        <div id="results"></div>
+      </section>
+
+      <section id="booking-section" class="card hidden">
+        <h2>3. Rezervasyon</h2>
+        <p id="booking-context"></p>
+        <form id="booking-form">
+          <div class="grid">
+            <label>Ana kayitli - Ad <input id="holder-name" value="Ahmet" required /></label>
+            <label>Ana kayitli - Soyad <input id="holder-surname" value="Yilmaz" required /></label>
+          </div>
+          <button type="submit">Rezervasyonu Onayla</button>
+          <p id="booking-error" class="error"></p>
+        </form>
+        <pre id="booking-result" class="hidden"></pre>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
