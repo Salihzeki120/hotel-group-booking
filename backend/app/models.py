@@ -101,3 +101,6 @@ class BookingRequest(BaseModel):
     rooms: list[Pax] = Field(..., min_length=1)
     client_reference: str = "GROUP-BOOKING"
     remark: str | None = None
+    # Yalnizca demo voucher gosterimi icin; gercek Hotelbeds cagrisinda kullanilmaz.
+    check_in: str | None = None
+    check_out: str | None = None

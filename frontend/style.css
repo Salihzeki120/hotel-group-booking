@@ -210,3 +210,234 @@ pre {
   border-radius: 6px;
   margin-right: 0.35rem;
 }
+
+/* --- Voucher (rezervasyon belgesi) --------------------------------------- */
+.voucher-doc {
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 12px;
+  padding: 1.75rem;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.voucher-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  border-bottom: 3px solid var(--accent);
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.voucher-brand {
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.voucher-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.voucher-status {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.status-pill {
+  background: #16a34a;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+}
+
+.demo-pill {
+  background: #f59e0b;
+  color: #422006;
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+}
+
+.voucher-ref {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  background: #f1f5f9;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.voucher-ref .lbl,
+.voucher-grid .lbl {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+  margin-bottom: 0.15rem;
+}
+
+.voucher-ref .val,
+.voucher-grid .val {
+  display: block;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.voucher-ref .val.big {
+  font-size: 1.15rem;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.voucher-hotel h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+  color: #0f172a;
+}
+
+.voucher-hotel h3 .cat {
+  font-size: 0.8rem;
+  color: #b45309;
+  background: #fef3c7;
+  padding: 0.1rem 0.5rem;
+  border-radius: 6px;
+  vertical-align: middle;
+  margin-left: 0.4rem;
+}
+
+.voucher-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.25rem;
+}
+
+.voucher-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.voucher-table th,
+.voucher-table td {
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  color: #0f172a;
+}
+
+.voucher-table thead th {
+  background: #0f172a;
+  color: #fff;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.voucher-table .num {
+  text-align: right;
+}
+
+.voucher-note {
+  font-size: 0.85rem;
+  color: #92400e;
+  background: #fef3c7;
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  margin: 0 0 1rem;
+}
+
+.voucher-total {
+  border-top: 2px solid #0f172a;
+  padding-top: 0.85rem;
+}
+
+.tot-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.35rem;
+}
+
+.tot-line span:first-child {
+  color: #475569;
+}
+
+.tot-amount {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.tot-line.muted-line span {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.voucher-supplier,
+.voucher-foot {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin: 0.75rem 0 0;
+}
+
+.voucher-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.raw-json {
+  margin-top: 1rem;
+}
+
+.raw-json summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  header,
+  #search-form,
+  #results-section,
+  #booking-form,
+  #booking-context,
+  .raw-json,
+  .no-print {
+    display: none !important;
+  }
+  .card,
+  #booking-section {
+    border: none;
+    background: #fff;
+    padding: 0;
+    margin: 0;
+  }
+  #booking-section h2 {
+    display: none;
+  }
+  .voucher-doc {
+    box-shadow: none;
+    border: 1px solid #cbd5e1;
+  }
+}

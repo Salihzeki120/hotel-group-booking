@@ -114,8 +114,17 @@ class BookingService:
         return await self._client.check_rate(rate_key)
 
     async def book(self, req: BookingRequest) -> dict:
-        self.ensure_group_size(len({p.room_id for p in req.rooms}))
+        total_rooms = len({p.room_id for p in req.rooms})
+        self.ensure_group_size(total_rooms)
         if self.demo_mode:
-            return mock_booking(req.client_reference)
+            return mock_booking(
+                req.client_reference,
+                rate_key=req.rate_key,
+                total_rooms=total_rooms,
+                holder_name=req.holder.name,
+                holder_surname=req.holder.surname,
+                check_in=req.check_in or "",
+                check_out=req.check_out or "",
+            )
         assert self._client is not None
         return await self._client.book(req)

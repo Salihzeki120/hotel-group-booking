@@ -186,6 +186,8 @@ async function doBook(e) {
     rate_key: selectedRate,
     rooms,
     client_reference: "GROUP-" + Date.now(),
+    check_in: el("check-in").value,
+    check_out: el("check-out").value,
   };
 
   try {
@@ -196,12 +198,152 @@ async function doBook(e) {
     });
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || "Rezervasyon basarisiz");
-    const out = el("booking-result");
-    out.textContent = JSON.stringify(d, null, 2);
-    out.classList.remove("hidden");
+    renderVoucher(d);
   } catch (err) {
     el("booking-error").textContent = err.message;
   }
+}
+
+// --- Voucher (rezervasyon belgesi) ----------------------------------------
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
+  );
+}
+
+function fmtDate(v) {
+  if (!v) return "-";
+  const d = new Date(v);
+  if (isNaN(d)) return String(v);
+  return d.toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric" });
+}
+
+function nightsBetween(a, b) {
+  const d1 = new Date(a);
+  const d2 = new Date(b);
+  if (isNaN(d1) || isNaN(d2)) return null;
+  return Math.max(0, Math.round((d2 - d1) / 86400000));
+}
+
+function renderVoucher(data) {
+  const b = (data && data.booking) || data || {};
+  const hotel = b.hotel || {};
+  const rooms = hotel.rooms || [];
+  const currency = b.currency || hotel.currency || "EUR";
+  const total = b.totalNet ?? hotel.totalNet ?? "";
+  const pending = b.pendingAmount;
+  const isDemo = String(b.reference || "").toUpperCase().startsWith("DEMO");
+  const nights = nightsBetween(hotel.checkIn, hotel.checkOut);
+
+  // Oda satirlari (her oda tipi + fiyat paketi)
+  let roomRows = "";
+  let totalRoomCount = 0;
+  rooms.forEach((room) => {
+    (room.rates || []).forEach((rt) => {
+      const cnt = parseInt(rt.rooms || 0, 10) || 0;
+      totalRoomCount += cnt;
+      const pax = [rt.adults ? `${rt.adults} yetiskin` : "", rt.children ? `${rt.children} cocuk` : ""]
+        .filter(Boolean)
+        .join(" + ") || "-";
+      roomRows += `
+        <tr>
+          <td>${esc(room.name || room.code || "-")}</td>
+          <td>${esc(rt.boardName || "-")}</td>
+          <td class="num">${cnt}</td>
+          <td>${esc(pax)}</td>
+          <td class="num">${esc(Number(rt.net).toFixed ? Number(rt.net).toFixed(2) : rt.net)} ${esc(currency)}</td>
+        </tr>`;
+    });
+  });
+  if (!roomRows) {
+    roomRows = `<tr><td colspan="5">Oda detayi bulunamadi.</td></tr>`;
+  }
+
+  // Iptal politikasi (varsa ilk odadan)
+  let cancelNote = "";
+  const firstRate = rooms[0] && rooms[0].rates && rooms[0].rates[0];
+  const cp = firstRate && firstRate.cancellationPolicies && firstRate.cancellationPolicies[0];
+  if (cp) {
+    cancelNote = `<p class="voucher-note">Iptal kosulu: <strong>${fmtDate(cp.from)}</strong> tarihinden sonra <strong>${esc(cp.amount)} ${esc(currency)}</strong> ceza uygulanir.</p>`;
+  }
+
+  const holderName = `${(b.holder && b.holder.name) || ""} ${(b.holder && b.holder.surname) || ""}`.trim() || "-";
+  const location = [hotel.zoneName, hotel.destinationName].filter(Boolean).join(", ") || "-";
+  const supplier = (hotel.supplier && hotel.supplier.name) || "";
+
+  const html = `
+    <div class="voucher-doc">
+      <div class="voucher-top">
+        <div>
+          <div class="voucher-brand">Grup Otel Rezervasyonu</div>
+          <div class="voucher-title">REZERVASYON VOUCHER</div>
+        </div>
+        <div class="voucher-status">
+          <span class="status-pill">${esc(b.status || "CONFIRMED")}</span>
+          ${isDemo ? '<span class="demo-pill">DEMO</span>' : ""}
+        </div>
+      </div>
+
+      <div class="voucher-ref">
+        <div><span class="lbl">Rezervasyon No</span><span class="val big">${esc(b.reference || "-")}</span></div>
+        <div><span class="lbl">Musteri Referansi</span><span class="val">${esc(b.clientReference || "-")}</span></div>
+        <div><span class="lbl">Olusturma Tarihi</span><span class="val">${fmtDate(b.creationDate)}</span></div>
+      </div>
+
+      <div class="voucher-hotel">
+        <h3>${esc(hotel.name || "-")} ${hotel.categoryName ? `<span class="cat">${esc(hotel.categoryName)}</span>` : ""}</h3>
+        <div class="voucher-grid">
+          <div><span class="lbl">Konum</span><span class="val">${esc(location)}</span></div>
+          <div><span class="lbl">Kayitli Kisi</span><span class="val">${esc(holderName)}</span></div>
+          <div><span class="lbl">Giris</span><span class="val">${fmtDate(hotel.checkIn)}</span></div>
+          <div><span class="lbl">Cikis</span><span class="val">${fmtDate(hotel.checkOut)}</span></div>
+          <div><span class="lbl">Gece</span><span class="val">${nights == null ? "-" : nights}</span></div>
+          <div><span class="lbl">Toplam Oda</span><span class="val">${totalRoomCount}</span></div>
+        </div>
+      </div>
+
+      <table class="voucher-table">
+        <thead>
+          <tr><th>Oda Tipi</th><th>Pansiyon</th><th class="num">Oda</th><th>Kisi/oda</th><th class="num">Tutar</th></tr>
+        </thead>
+        <tbody>${roomRows}</tbody>
+      </table>
+
+      ${cancelNote}
+
+      <div class="voucher-total">
+        <div class="tot-line"><span>Toplam Tutar (net)</span><span class="tot-amount">${esc(Number(total).toFixed ? Number(total).toFixed(2) : total)} ${esc(currency)}</span></div>
+        ${pending != null ? `<div class="tot-line muted-line"><span>Odenecek Tutar</span><span>${esc(Number(pending).toFixed ? Number(pending).toFixed(2) : pending)} ${esc(currency)}</span></div>` : ""}
+      </div>
+
+      ${supplier ? `<p class="voucher-supplier">Tedarikci: ${esc(supplier)}</p>` : ""}
+      <p class="voucher-foot">Bu belge otomatik olarak olusturulmustur.${isDemo ? " DEMO modunda uretilmistir (gercek rezervasyon degildir)." : ""}</p>
+    </div>
+
+    <div class="voucher-actions no-print">
+      <button type="button" id="print-voucher">Yazdir / PDF</button>
+      <button type="button" id="new-booking" class="secondary">Yeni Rezervasyon</button>
+    </div>
+  `;
+
+  const v = el("voucher");
+  v.innerHTML = html;
+  v.classList.remove("hidden");
+
+  const raw = el("raw-json");
+  el("booking-result").textContent = JSON.stringify(data, null, 2);
+  raw.classList.remove("hidden");
+
+  el("print-voucher").addEventListener("click", () => window.print());
+  el("new-booking").addEventListener("click", () => {
+    v.classList.add("hidden");
+    raw.classList.add("hidden");
+    el("booking-section").classList.add("hidden");
+    selectedRate = null;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  v.scrollIntoView({ behavior: "smooth" });
 }
 
 // --- Baslangic ------------------------------------------------------------
