@@ -141,6 +141,7 @@ hotel-group-booking/
 │  │  ├─ service.py      # iş mantığı + ham cevap dönüşümü + grup kuralı
 │  │  └─ mock_data.py    # DEMO mod örnek verileri
 │  ├─ requirements.txt
+│  ├─ passenger_wsgi.py  # Plesk / Passenger giris noktasi
 │  └─ .env.example
 ├─ frontend/
 │  ├─ index.html
@@ -155,7 +156,76 @@ hotel-group-booking/
 
 Sunucu çalışırken FastAPI otomatik dokümanı: **http://localhost:8000/docs**
 
-## 7. Sık karşılaşılan sorunlar
+## 7. Plesk paneline yükleme (canlıya alma)
+
+FastAPI bir **Python (ASGI)** uygulamasıdır. Plesk'te iki yöntemle
+yayınlayabilirsiniz. Çoğu paylaşımlı Plesk hosting için **Yöntem A** yeterlidir.
+
+### Yöntem A — Plesk "Python" uygulaması (Passenger) — önerilen
+
+Ön koşul: Plesk'te **Python** bileşeni kurulu olmalı (Plesk Installer →
+Components → Python). Yoksa hosting sağlayıcınızdan kurmasını isteyin.
+
+1. **Dosyaları yükleyin.** Plesk → *Websites & Domains* → alan adınız →
+   *File Manager*. Proje klasörünü (`hotel-group-booking` — hem `backend`
+   hem `frontend` içinde olacak şekilde) yükleyin. Örn:
+   `/httpdocs/hotel-group-booking/`. (`.venv` klasörünü **yüklemeyin**;
+   sunucu kendi ortamını kuracak.)
+2. **Python uygulaması oluşturun.** Alan adı → *Python* sekmesi →
+   *Enable/Create*. Ayarlar:
+   - **Application Root:** `httpdocs/hotel-group-booking/backend`
+   - **Application Startup File:** `passenger_wsgi.py`
+   - **Application Entry point:** `application`
+   - **Application URL:** yayınlamak istediğiniz alan/alt alan.
+3. **Bağımlılıkları kurun.** Aynı sayfada Plesk `requirements.txt`'i görür;
+   **"Install"** (veya *Run pip install*) düğmesine basın. Hepsi hazır
+   wheel ile kurulur (derleme gerekmez).
+4. **`.env` oluşturun.** File Manager'da `backend/.env.example` dosyasını
+   `backend/.env` olarak kopyalayın. Anahtarları boş bırakırsanız **DEMO**,
+   Hotelbeds anahtarlarını yazarsanız **CANLI** modda çalışır.
+5. **Yeniden başlatın.** Python sekmesinde **"Restart Application"**.
+   Alan adınızı tarayıcıda açın — uygulama çalışıyor olmalı.
+
+> Passenger sürümünüz ASGI'yi tanımaz ve hata verirse (nadiren), `a2wsgi`
+> ile sarmalayın: `requirements.txt`'e `a2wsgi` ekleyin ve
+> `passenger_wsgi.py` içeriğini şu şekilde değiştirin:
+> ```python
+> from a2wsgi import ASGIMiddleware
+> from app.main import app
+> application = ASGIMiddleware(app)
+> ```
+
+### Yöntem B — uvicorn servisi + Nginx reverse proxy (VPS/SSH erişimi olan Plesk)
+
+SSH erişiminiz varsa uygulamayı bir servis olarak çalıştırıp Plesk'in
+Nginx'i ile önüne proxy koyabilirsiniz:
+
+1. Sunucuda: `cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
+2. Uygulamayı bir systemd servisi olarak çalıştırın (örn. `127.0.0.1:8000`):
+   `.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000`
+3. Plesk → alan adı → *Apache & nginx Settings* → **Additional nginx
+   directives** alanına:
+   ```nginx
+   location / {
+       proxy_pass http://127.0.0.1:8000;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+   }
+   ```
+4. Kaydedin. Alan adınız artık uygulamaya yönlenir.
+
+### HTTPS ve güvenlik
+
+- Plesk → alan adı → *SSL/TLS Certificates* → **Let's Encrypt** ile
+  ücretsiz sertifika alın (canlı Hotelbeds için HTTPS önerilir).
+- `.env` dosyasını **asla** herkese açık dizine koymayın ve paylaşmayın;
+  içinde API anahtarlarınız vardır.
+
+---
+
+## 8. Sık karşılaşılan sorunlar
 
 - **`Signature check failed` / 401:** Sunucu saatiniz yanlış olabilir veya
   API Key/Secret hatalı kopyalanmıştır. `.env` değerlerini kontrol edin.
