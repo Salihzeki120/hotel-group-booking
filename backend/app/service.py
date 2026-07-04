@@ -6,7 +6,8 @@ modellerine donusturur ve grup rezervasyonu (10+ oda) kurallarini uygular.
 from __future__ import annotations
 
 from .config import Settings
-from .hotelbeds import HotelbedsClient
+from .destinations import search_bundled
+from .hotelbeds import HotelbedsClient, HotelbedsError
 from .mock_data import mock_availability, mock_booking, mock_check_rate
 from .models import (
     BookingRequest,
@@ -64,6 +65,10 @@ def _map_hotel(raw: dict) -> HotelResult:
     )
 
 
+# Content API'den cekilen tum hedef listesi (surec boyunca bir kez onbelleklenir).
+_LIVE_DESTINATIONS: list[dict] | None = None
+
+
 class BookingService:
     def __init__(self, settings: Settings):
         self._settings = settings
@@ -72,6 +77,31 @@ class BookingService:
     @property
     def demo_mode(self) -> bool:
         return self._settings.demo_mode
+
+    async def search_destinations(self, query: str, limit: int = 10) -> list[dict]:
+        """Sehir/kod arar. CANLI modda Content API'yi dener, olmazsa gomulu listeye duser."""
+        global _LIVE_DESTINATIONS
+        if not query or not query.strip():
+            return []
+
+        if not self.demo_mode and self._client is not None:
+            try:
+                if _LIVE_DESTINATIONS is None:
+                    _LIVE_DESTINATIONS = await self._client.destinations()
+                q = query.strip().casefold()
+                matches = [
+                    d
+                    for d in _LIVE_DESTINATIONS
+                    if q in (d.get("name", "").casefold())
+                    or (d.get("code", "").casefold()).startswith(q)
+                ]
+                if matches:
+                    return matches[:limit]
+            except HotelbedsError:
+                # Content API abonelgi yoksa gomulu listeye duseriz.
+                pass
+
+        return search_bundled(query, limit)
 
     def ensure_group_size(self, total_rooms: int) -> None:
         """Grup rezervasyonu icin minimum oda kuralini zorunlu tutar."""

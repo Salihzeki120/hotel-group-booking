@@ -46,6 +46,16 @@ def health(settings: Settings = Depends(get_settings)) -> dict:
     }
 
 
+@app.get("/api/destinations")
+async def destinations(
+    q: str = "", service: BookingService = Depends(get_service)
+) -> dict:
+    try:
+        return {"destinations": await service.search_destinations(q)}
+    except HotelbedsError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
 @app.post("/api/search", response_model=SearchResponse)
 async def search(
     req: SearchRequest, service: BookingService = Depends(get_service)

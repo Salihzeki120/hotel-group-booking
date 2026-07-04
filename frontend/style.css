@@ -121,6 +121,55 @@ button.secondary {
   color: var(--muted);
 }
 
+.autocomplete {
+  position: relative;
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: #0b1220;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+.suggestion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+
+.suggestion:last-child {
+  border-bottom: none;
+}
+
+.suggestion:hover {
+  background: var(--accent);
+}
+
+.suggestion .s-name {
+  font-weight: 600;
+}
+
+.suggestion .s-meta {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.suggestion:hover .s-meta {
+  color: #dbeafe;
+}
+
 .occupancy-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr) auto;

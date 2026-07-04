@@ -123,8 +123,14 @@ curl -X POST http://localhost:8000/api/search \
 ```
 
 `destination` alanı Hotelbeds **hedef kodudur** (örn. `IST`, `PMI`, `BCN`,
-`LON`). Hedef kodlarının tam listesini Hotelbeds **Content API →
-`/locations/destinations`** ucundan çekebilirsiniz.
+`LON`). Arayüzde **şehir adını yazmanız yeterli**: açılan listeden şehri
+seçtiğinizde kod otomatik doldurulur (`GET /api/destinations?q=...`).
+
+- **DEMO modda / Content API yoksa:** gömülü popüler şehir listesi kullanılır
+  (`app/destinations.py`).
+- **CANLI modda (Content API aboneliğiniz varsa):** gerçek/tam şehir listesi
+  Hotelbeds **Content API → `/locations/destinations`** ucundan çekilip
+  önbelleğe alınır; böylece gerçek şehir ve gerçek otel adları gelir.
 
 ---
 
@@ -139,6 +145,7 @@ hotel-group-booking/
 │  │  ├─ models.py       # istek/cevap Pydantic modelleri
 │  │  ├─ hotelbeds.py    # imzalı Hotelbeds API istemcisi
 │  │  ├─ service.py      # iş mantığı + ham cevap dönüşümü + grup kuralı
+│  │  ├─ destinations.py # şehir arama (gömülü liste + Content API)
 │  │  └─ mock_data.py    # DEMO mod örnek verileri
 │  ├─ requirements.txt
 │  ├─ passenger_wsgi.py  # Plesk / Passenger giris noktasi

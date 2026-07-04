@@ -61,10 +61,74 @@ async function loadHealth() {
   }
 }
 
+// --- Sehir otomatik tamamlama ---------------------------------------------
+let destTimer = null;
+
+function hideSuggestions() {
+  el("destination-suggestions").classList.add("hidden");
+}
+
+function pickDestination(code, label) {
+  el("destination").value = code;
+  el("destination-search").value = label;
+  el("destination-hint").textContent = `Secilen hedef kodu: ${code}`;
+  hideSuggestions();
+}
+
+async function fetchDestinations(q) {
+  const box = el("destination-suggestions");
+  try {
+    const r = await fetch(`${API}/api/destinations?q=${encodeURIComponent(q)}`);
+    const d = await r.json();
+    const items = d.destinations || [];
+    if (!items.length) {
+      hideSuggestions();
+      return;
+    }
+    box.innerHTML = items
+      .map(
+        (it) => `
+        <div class="suggestion" data-code="${it.code}" data-label="${it.name} (${it.code})">
+          <span class="s-name">${it.name}</span>
+          <span class="s-meta">${it.country || ""} &middot; ${it.code}</span>
+        </div>`
+      )
+      .join("");
+    box.classList.remove("hidden");
+    box.querySelectorAll(".suggestion").forEach((s) =>
+      s.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        pickDestination(s.dataset.code, s.dataset.label);
+      })
+    );
+  } catch (e) {
+    hideSuggestions();
+  }
+}
+
+function onDestinationInput(e) {
+  const v = e.target.value.trim();
+  // Kullanici serbest yazarken kodu da guncel tut: 3 harfli kod yazildiysa dogrudan kullan.
+  el("destination").value = /^[A-Za-z]{3}$/.test(v) ? v.toUpperCase() : "";
+  el("destination-hint").textContent = "Sehir adini yazip listeden secin (kod otomatik gelir).";
+  clearTimeout(destTimer);
+  if (v.length < 2) {
+    hideSuggestions();
+    return;
+  }
+  destTimer = setTimeout(() => fetchDestinations(v), 200);
+}
+
 // --- Arama ----------------------------------------------------------------
 async function doSearch(e) {
   e.preventDefault();
   el("search-error").textContent = "";
+
+  if (!el("destination").value) {
+    el("search-error").textContent =
+      "Lutfen listeden bir sehir secin veya 3 harfli hedef kodunu yazin (orn. IST).";
+    return;
+  }
   el("search-btn").disabled = true;
   el("search-btn").textContent = "Sorgulaniyor...";
 
@@ -356,6 +420,16 @@ function init() {
     el("occupancies").appendChild(occupancyRow(1, 2, 0));
     updateTotal();
   });
+
+  // Sehir otomatik tamamlama
+  el("destination-search").value = "Istanbul (IST)";
+  el("destination").value = "IST";
+  el("destination-search").addEventListener("input", onDestinationInput);
+  el("destination-search").addEventListener("focus", (e) => {
+    if (e.target.value.trim().length >= 2) fetchDestinations(e.target.value.trim());
+  });
+  el("destination-search").addEventListener("blur", () => setTimeout(hideSuggestions, 150));
+
   el("search-form").addEventListener("submit", doSearch);
   el("booking-form").addEventListener("submit", doBook);
   loadHealth();

@@ -34,6 +34,7 @@ class HotelbedsClient:
     AVAIL_PATH = "/hotel-api/1.0/hotels"
     CHECKRATE_PATH = "/hotel-api/1.0/checkrates"
     BOOKING_PATH = "/hotel-api/1.0/bookings"
+    DESTINATIONS_PATH = "/hotel-content-api/1.0/locations/destinations"
 
     def __init__(self, settings: Settings):
         self._settings = settings
@@ -66,7 +67,58 @@ class HotelbedsClient:
             raise HotelbedsError(resp.status_code, message)
         return resp.json()
 
+    async def _get(self, path: str, params: dict) -> dict:
+        url = f"{self._base_url}{path}"
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.get(url, params=params, headers=self._headers())
+        if resp.status_code >= 400:
+            message = resp.text
+            try:
+                data = resp.json()
+                message = data.get("error", {}).get("message", message)
+            except Exception:  # noqa: BLE001 - ham govdeyi kullanmaya devam et
+                pass
+            raise HotelbedsError(resp.status_code, message)
+        return resp.json()
+
     # ---- Public API -------------------------------------------------------
+
+    async def destinations(self, language: str = "ENG") -> list[dict]:
+        """Content API'den tum hedefleri (sehirleri) ceker.
+
+        Content API aboneliginiz yoksa HotelbedsError firlatir; cagiran taraf
+        bu durumda gomulu listeye duser.
+        """
+        results: list[dict] = []
+        page = 1
+        page_size = 1000
+        while True:
+            data = await self._get(
+                self.DESTINATIONS_PATH,
+                {
+                    "fields": "all",
+                    "language": language,
+                    "from": page,
+                    "to": page + page_size - 1,
+                },
+            )
+            batch = data.get("destinations", []) or []
+            for d in batch:
+                name = d.get("name")
+                if isinstance(name, dict):
+                    name = name.get("content", "")
+                results.append(
+                    {
+                        "code": d.get("code", ""),
+                        "name": name or "",
+                        "country": d.get("countryCode", ""),
+                    }
+                )
+            total = data.get("total", len(results))
+            if len(results) >= total or not batch:
+                break
+            page += page_size
+        return results
 
     async def availability(self, req: SearchRequest) -> dict:
         payload = {

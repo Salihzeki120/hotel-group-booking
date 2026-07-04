@@ -22,9 +22,18 @@
         <form id="search-form">
           <div class="grid">
             <label>
-              Hedef kodu (destination)
-              <input id="destination" value="IST" maxlength="3" required />
-              <small>Orn: IST, PMI, BCN, LON (Hotelbeds hedef kodu)</small>
+              Sehir / hedef
+              <div class="autocomplete">
+                <input
+                  id="destination-search"
+                  autocomplete="off"
+                  placeholder="Sehir adi yazin (orn. Istanbul)"
+                  required
+                />
+                <div id="destination-suggestions" class="suggestions hidden"></div>
+              </div>
+              <input id="destination" type="hidden" value="IST" />
+              <small id="destination-hint">Sehir adini yazip listeden secin (kod otomatik gelir).</small>
             </label>
             <label>
               Giris tarihi
